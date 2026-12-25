@@ -114,4 +114,15 @@ Fichiers téléchargés (épinglés sur un commit précis) :
 Pour aller plus loin : [FlyWire Codex](https://codex.flywire.ai) permet de voir chaque neurone
 en 3D dans le navigateur.
 
-Code sous licence MIT.
+## Licences
+
+- **Code** (`*.py`, `docs/index.html`) : licence MIT, voir `LICENSE`.
+- **Données FlyWire** : licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), FlyWire
+  Consortium, données de connectivité v783, DOI [10.5281/zenodo.10676866](https://doi.org/10.5281/zenodo.10676866).
+  Les extraits de `docs/data/` en sont dérivés et restent sous CC BY 4.0 : cite Dorkenwald et al.
+  (2024) pour le connectome et Schlegel et al. (2024) pour les annotations (types, classes,
+  neurotransmetteurs).
+- **Annotations** : le dépôt flyconnectome/flywire_annotations ne contient pas de fichier de
+  licence propre ; ses auteurs demandent de citer Schlegel et al. (2024).
+- **Modèle de simulation** : d'après Shiu et al. (2024) ; leur dépôt philshiu/Drosophila_brain_model
+  est sous licence MIT.
