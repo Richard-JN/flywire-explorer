@@ -75,8 +75,10 @@ part de ces plus courts chemins qui passent par lui (centralité d'intermédiari
 300 origines tirées au hasard par sens). Ensuite, on ferme les carrefours les plus chargés,
 puis autant de neurones au hasard, et on regarde combien de trajets restent possibles.
 
-Résultat : les plus gros carrefours sont surtout des neurones du lobe antennaire (l'odorat) et
-quelques relais visuels. Fermer les 2 000 plus chargés fait passer les trajets possibles
+Résultat : chaque sens a ses propres carrefours. L'odorat, l'humidité et la température passent
+par des neurones du lobe antennaire, la vue par quelques relais visuels (MTe43, MeLp1), le
+toucher, le goût et les signaux du corps par des neurones de la région sous la bouche (CB0442,
+CB0137…). Le classement global est dominé par le lobe antennaire, parce que deux sens y passent. Fermer les 2 000 plus chargés fait passer les trajets possibles
 d'environ 84 % à 71 %, et les trajets restants s'allongent d'environ 4 à 4,7 étapes ; fermer
 2 000 neurones au hasard ne change presque rien. Comme un réseau routier bien maillé, le
 cerveau contourne les fermetures. Le calcul prend quelques minutes.

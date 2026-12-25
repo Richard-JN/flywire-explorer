@@ -487,7 +487,7 @@ function carrefoursSection(K){
     const liste = k === 0 ? K.top : K.sens[k-1].top;
     const s = k === 0 ? null : K.sens[k-1];
     $('car-titre').textContent = k === 0 ? 'Les plus chargés, tous sens confondus' : 'Les plus chargés pour : ' + s.nom.toLowerCase();
-    $('car-meta').textContent = k === 0 ? 'Part des plus courts trajets qui passent par chaque neurone, en moyenne sur les six sens.' : `${fr(s.neurones)} neurones, ${s.echantillon} pris comme origines. Part des plus courts trajets qui passent par chaque neurone.`;
+    $('car-meta').textContent = k === 0 ? 'Part des plus courts trajets qui passent par chaque neurone, en moyenne sur les six sens. Le lobe antennaire domine parce que l\'odorat, l\'humidité et la température y passent tous.' : `${fr(s.neurones)} neurones, ${s.echantillon} pris comme origines. Part des plus courts trajets qui passent par chaque neurone.`;
     const mx = Math.max(...liste.map(x => x.p), 0.01);
     $('car-top').innerHTML = liste.slice(0, 12).map(x => `<div class="bar"><span class="l" title="${esc(x.t)} · ${esc(x.c)}">${esc(x.t)}</span><span class="t"><i style="width:${(100*x.p/mx).toFixed(1)}%;background:#ffb347"></i></span><span class="v">${esc(String(x.p).replace('.', ','))} %</span></div>`).join('');
     const sp = [], sc = [];
