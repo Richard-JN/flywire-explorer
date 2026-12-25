@@ -16,6 +16,7 @@ Commandes (voir LISEZMOI.md) :
   neurone       fiche d'un neurone (ou d'un type) : entrées et sorties principales
   chemin        plus court chemin entre deux neurones ou deux types
   graphe        image du voisinage d'un neurone (PNG)
+  carrefours    neurones par où passe le plus de « trafic » entre les sens et le corps
   simuler       simulation d'activité (intégration à fuite, inspirée de Shiu et al.)
   exporter-page prépare les données de la page web (dossier docs/)
 """
@@ -701,6 +702,14 @@ def main(argv=None) -> None:
                    help="corriges (défaut) : neurotransmetteurs établis d'abord ; "
                         "shiu : signes d'origine du fichier (peut s'emballer)")
     p.set_defaults(f=cmd_simuler)
+
+    p = sp.add_parser("carrefours", help="carrefours entre les sens et les neurones de sortie")
+    p.add_argument("--origines", type=int, default=300, help="origines tirées par sens (défaut 300)")
+    p.add_argument("--seuil", type=int, default=SEUIL_DEFAUT)
+    p.add_argument("--top", type=int, default=25)
+    p.add_argument("--graine", type=int, default=0)
+    p.add_argument("--sans-robustesse", action="store_true", help="ne pas tester les fermetures")
+    p.set_defaults(f=lambda a: __import__("carrefours").cmd_carrefours(a, charger))
 
     p = sp.add_parser("exporter-page", help="prépare les données de la page web")
     p.add_argument("--sortie", default=str(Path(__file__).resolve().parent / "docs"))

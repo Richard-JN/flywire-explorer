@@ -177,4 +177,41 @@ def exporter(c, sortie: Path, simuler, partenaires, args) -> None:
         bins = np.arange(0, 205, 5)
         courbes[signes] = [int(len(np.unique(k[(t >= b) & (t < b + 5)]))) for b in bins[:-1]]
     ecrire(d / "simulations.json", {"scenarios": sims, "signes": courbes, "pas_ms": 5})
+    try:
+        import igraph  # noqa: F401
+        exporter_carrefours(c, sortie)
+    except ImportError:
+        print("  (igraph absent : section des carrefours non régénérée)")
     print(f"Données de la page écrites dans {d}")
+
+
+def exporter_carrefours(c, sortie: Path, n_par_sens: int = 300) -> None:
+    """Écrit data/carrefours.json : carrefours les plus chargés, par sens, et résistance."""
+    import carrefours
+    d = Path(sortie) / "data"
+    d.mkdir(parents=True, exist_ok=True)
+    n = c.n
+    ok = n.pos_x.notna().to_numpy()
+    xyz = np.zeros((c.N, 3))
+    xyz[ok] = um(n[ok])
+    r = carrefours.analyser(c, n_par_sens=n_par_sens, progres=True)
+    score, exclus = r["score"], r["score"] == 0
+
+    def fiche(i, part):
+        return {"t": c.decrire(i).split(" #")[0], "id": str(n.root_id.iloc[i]),
+                "c": NOMS_CLASSES.get(str(n.super_class.iloc[i]), "?"),
+                "p": round(100 * float(part), 2), "xyz": np.round(xyz[i]).astype(int).tolist()}
+
+    par_sens = []
+    for s in r["sens"]:
+        part = r["parts"][s["cle"]].copy()
+        part[exclus] = 0
+        top = np.argsort(-part)[:10]
+        par_sens.append({**s, "top": [fiche(i, part[i]) for i in top if ok[i]]})
+    top = [i for i in r["ordre"][:400] if ok[i]]
+    ecrire(d / "carrefours.json", {
+        "seuil": r["seuil"], "cibles": r["cibles"],
+        "top": [fiche(i, score[i]) for i in top[:30]],
+        "nuage": [[*np.round(xyz[i]).astype(int).tolist(), round(100 * float(score[i]), 3)] for i in top],
+        "sens": par_sens, "robustesse": r["robustesse"],
+    })

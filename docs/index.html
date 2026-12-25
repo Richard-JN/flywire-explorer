@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cerveau de mouche FlyWire</title>
-<meta name="claude:search" content="Page interactive qui explore le connectome FlyWire, le schéma de câblage complet du cerveau d'une drosophile adulte. On fait tourner le cerveau en 3D, on regarde les connexions de neurones vedettes et on rejoue des simulations d'activité où le sucre, l'amertume ou une menace allument des neurones. Fond sombre façon microscope, points colorés par classe de neurones, illustration d'une mouche.">
+<meta name="claude:search" content="Page interactive qui explore le connectome FlyWire, le schéma de câblage complet du cerveau d'une drosophile adulte. On fait tourner le cerveau en 3D, on regarde les connexions de neurones vedettes, on rejoue des simulations d'activité et on voit les carrefours du réseau, comme une analyse de réseau de transport. Fond sombre façon microscope, points colorés par classe de neurones, illustration d'une mouche.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -106,7 +106,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding
 </header>
 
 <nav class="scroll" aria-label="Sections">
- <a href="#mouche">La mouche</a><a href="#neurones">Neurones vedettes</a><a href="#simulation">Simulation</a><a href="#signes">Une correction</a><a href="#programme">Le programme</a><a href="#sources">Sources</a>
+ <a href="#mouche">La mouche</a><a href="#neurones">Neurones vedettes</a><a href="#simulation">Simulation</a><a href="#carrefours">Carrefours</a><a href="#signes">Une correction</a><a href="#programme">Le programme</a><a href="#sources">Sources</a>
 </nav>
 
 <section class="band" id="mouche">
@@ -201,6 +201,35 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding
   <h3 style="margin-top:28px">Les impulsions, une par trait</h3>
   <p class="mute" style="font-size:14px">Premier essai de la simulation : chaque ligne est un neurone, chaque trait une impulsion.</p>
   <canvas class="raster" id="raster" role="img" aria-label="Diagramme des impulsions des neurones les plus actifs pendant une seconde"></canvas>
+ </div>
+</section>
+
+<section class="band dark" id="carrefours">
+ <div class="wrap">
+  <h2>Les carrefours du cerveau</h2>
+  <p>Vu comme un réseau de transport : les origines sont les neurones des sens, les destinations les neurones qui commandent le corps. Pour chaque trajet, on prend le plus court chemin, et un carrefour est un neurone par où passe une grande part de ces trajets, comme un échangeur sur une autoroute.</p>
+  <div class="tabs" id="t-car" role="group" aria-label="Sens d'origine"></div>
+  <div class="two">
+   <div class="view" id="v-car"><canvas></canvas><span class="tag" id="car-tag"></span><span class="hint">plus le point est gros, plus il porte de trajets</span></div>
+   <div>
+    <h3 id="car-titre">Les plus chargés</h3>
+    <p class="mute" id="car-meta" style="font-size:14px"></p>
+    <div class="bars" id="car-top"></div>
+   </div>
+  </div>
+  <div class="two" style="margin-top:32px">
+   <div>
+    <h3 id="car-rob-titre">Et si on ferme les carrefours ?</h3>
+    <p id="car-rob-texte"></p>
+    <svg class="chart" id="ch-rob" role="img" aria-label="Part des trajets encore possibles selon le nombre de neurones fermés, carrefours contre neurones au hasard"></svg>
+   </div>
+   <div>
+    <h3>Chaque sens, ses trajets</h3>
+    <p class="mute" style="font-size:14px">Part des trajets possibles vers les neurones de sortie, et nombre moyen d'étapes.</p>
+    <div class="bars" id="car-sens"></div>
+   </div>
+  </div>
+  <p class="mute" style="font-size:14px;margin-top:18px">Connexions d'au moins 5 synapses, 300 origines tirées au hasard par sens. Les carrefours sont fermés dans l'ordre du classement de départ, sans le recalculer entre deux étapes.</p>
  </div>
 </section>
 
@@ -441,6 +470,54 @@ function principal(cerveau, vedettes, sims){
       + `<text x="${m.l}" y="${m.t - 2}" font-size="12" fill="var(--mute)">neurones actifs par tranche de 5 ms</text>`;
   };
   const roC = new ResizeObserver(courbe); roC.observe(svg);
+  FOND = {pos: fondPos, col: fondCol};
+}
+
+let FOND = null;
+function carrefoursSection(K){
+  const vc = visionneuse($('v-car'));
+  placer(vc, 'fond', nuage(FOND.pos, FOND.col, 7, 0.3));
+  const maxP = Math.max(...K.nuage.map(p => p[3]));
+  const pos = [], col = [];
+  for(const p of K.nuage){ const f = Math.sqrt(p[3]/maxP); pos.push(p[0], p[1], p[2]); col.push(1*(.35+.65*f), .7*(.35+.65*f), .28*(.35+.65*f)); }
+  placer(vc, 'hubs', nuage(pos, col, 26, 0.95));
+  const onglets = [{cle:'tous', nom:'Tous les sens'}].concat(K.sens.map(s => ({cle:s.cle, nom:s.nom})));
+  const montrer = k => {
+    [...$('t-car').children].forEach((b, i) => b.setAttribute('aria-pressed', i === k));
+    const liste = k === 0 ? K.top : K.sens[k-1].top;
+    const s = k === 0 ? null : K.sens[k-1];
+    $('car-titre').textContent = k === 0 ? 'Les plus chargés, tous sens confondus' : 'Les plus chargés pour : ' + s.nom.toLowerCase();
+    $('car-meta').textContent = k === 0 ? 'Part des plus courts trajets qui passent par chaque neurone, en moyenne sur les six sens.' : `${fr(s.neurones)} neurones, ${s.echantillon} pris comme origines. Part des plus courts trajets qui passent par chaque neurone.`;
+    const mx = Math.max(...liste.map(x => x.p), 0.01);
+    $('car-top').innerHTML = liste.slice(0, 12).map(x => `<div class="bar"><span class="l" title="${esc(x.t)} · ${esc(x.c)}">${esc(x.t)}</span><span class="t"><i style="width:${(100*x.p/mx).toFixed(1)}%;background:#ffb347"></i></span><span class="v">${esc(String(x.p).replace('.', ','))} %</span></div>`).join('');
+    const sp = [], sc = [];
+    for(const x of liste.slice(0, 10)){ sp.push(...x.xyz); sc.push(1, 1, 1); }
+    placer(vc, 'choix', nuage(sp, sc, 52, 1));
+    $('car-tag').textContent = onglets[k].nom;
+  };
+  $('t-car').innerHTML = onglets.map((o, i) => `<button type="button" aria-pressed="false">${esc(o.nom)}</button>`).join('');
+  $('t-car').addEventListener('click', e => { const b = e.target.closest('button'); if(b) montrer([...$('t-car').children].indexOf(b)); });
+  montrer(0);
+  const mxe = Math.max(...K.sens.map(s => s.etapes));
+  $('car-sens').innerHTML = K.sens.map(s => `<div class="bar"><span class="l">${esc(s.nom)}</span><span class="t"><i style="width:${s.relies}%;background:#4c8dff"></i></span><span class="v">${esc(String(s.relies).replace('.', ','))} %</span></div><div class="bar" style="margin-bottom:6px"><span class="l mute" style="font-size:13px">étapes</span><span class="t"><i style="width:${(100*s.etapes/mxe).toFixed(1)}%;background:#7d7590"></i></span><span class="v">${esc(String(s.etapes).replace('.', ','))}</span></div>`).join('');
+  const R = K.robustesse, A = R.carrefours, H = R.hasard, last = A.length - 1;
+  $('car-rob-titre').textContent = `Fermer les ${fr(A[last].k)} plus gros carrefours laisse encore ${String(A[last].relies).replace('.', ',')} % des trajets`;
+  $('car-rob-texte').textContent = `Au départ, ${String(A[0].relies).replace('.', ',')} % des trajets des sens vers les neurones de sortie sont possibles, en ${String(A[0].etapes).replace('.', ',')} étapes en moyenne. En fermant les carrefours, les trajets restants s'allongent à ${String(A[last].etapes).replace('.', ',')} étapes : le cerveau contourne, comme un réseau routier maillé. Fermer autant de neurones au hasard ne change presque rien (${String(H[last].relies).replace('.', ',')} %).`;
+  const svg = $('ch-rob');
+  const dessiner = () => {
+    const w = svg.clientWidth, h = svg.clientHeight, m = {l:44, r:14, t:18, b:34};
+    const ys = [...A, ...H].map(x => x.relies), y0 = Math.floor(Math.min(...ys)/10)*10, y1 = 100;
+    const X = i => m.l + (w - m.l - m.r)*i/last, Y = v => h - m.b - (h - m.t - m.b)*(v - y0)/(y1 - y0);
+    const ligne = L => L.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.relies).toFixed(1)).join(' ');
+    const ty = [y0, (y0+y1)/2, y1].map(v => `<text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="#a7a1b4">${v} %</text><line x1="${m.l}" x2="${w - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2b2637"/>`).join('');
+    const pas = w < 420 ? 2 : 1;
+    const tx = A.map((p, i) => i % pas ? '' : `<text x="${X(i)}" y="${h - 12}" text-anchor="middle" font-size="12" fill="#a7a1b4">${esc(fr(p.k))}</text>`).join('');
+    svg.innerHTML = ty + tx + `<path d="${ligne(H)}" fill="none" stroke="#3ccf7a" stroke-width="3"/><path d="${ligne(A)}" fill="none" stroke="#ff5d5d" stroke-width="3"/>`
+      + `<text x="${X(last) - 4}" y="${Y(H[last].relies) - 8}" text-anchor="end" font-size="14" font-weight="600" fill="#3ccf7a">neurones au hasard</text>`
+      + `<text x="${X(last) - 4}" y="${Y(A[last].relies) + 20}" text-anchor="end" font-size="14" font-weight="600" fill="#ff5d5d">plus gros carrefours</text>`
+      + `<text x="${m.l}" y="${m.t - 4}" font-size="12" fill="#a7a1b4">trajets encore possibles · neurones fermés en bas</text>`;
+  };
+  const roRob = new ResizeObserver(dessiner); roRob.observe(svg);
 }
 
 document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
@@ -455,6 +532,7 @@ document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click'
     const cerveau = await charger('cerveau.json');
     const [vedettes, sims] = await Promise.all([charger('vedettes.json'), charger('simulations.json')]);
     principal(cerveau, vedettes, sims);
+    try { carrefoursSection(await charger('carrefours.json')); } catch(e){ $('carrefours').hidden = true; }
   } catch(e){ $('chargement').textContent = 'Impossible de charger les données : ' + e.message; }
 })();
 }

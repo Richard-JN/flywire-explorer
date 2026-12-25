@@ -60,6 +60,27 @@ Un neurone se désigne par son identifiant FlyWire (18 chiffres), son type (`DNp
 | `--essais 10`, `--duree 1000` | répétitions et durée (ms) d'une simulation |
 | `--csv resultats.csv` | enregistre tous les taux de la simulation |
 
+## Les carrefours du cerveau
+
+```bash
+python flywire_explorer.py carrefours
+```
+
+Le cerveau vu comme un réseau de transport. Les origines sont des neurones des sens (vue,
+odorat, toucher et ouïe, goût, humidité et température) et les neurones qui remontent du
+corps ; les destinations sont les neurones descendants et moteurs, qui commandent le corps.
+Pour chaque trajet origine → destination, on prend le plus court chemin (connexions d'au moins
+5 synapses), comme une matrice origine-destination. La « part du trafic » d'un neurone est la
+part de ces plus courts chemins qui passent par lui (centralité d'intermédiarité, calculée sur
+300 origines tirées au hasard par sens). Ensuite, on ferme les carrefours les plus chargés,
+puis autant de neurones au hasard, et on regarde combien de trajets restent possibles.
+
+Résultat : les plus gros carrefours sont surtout des neurones du lobe antennaire (l'odorat) et
+quelques relais visuels. Fermer les 2 000 plus chargés fait passer les trajets possibles
+d'environ 84 % à 71 %, et les trajets restants s'allongent d'environ 4 à 4,7 étapes ; fermer
+2 000 neurones au hasard ne change presque rien. Comme un réseau routier bien maillé, le
+cerveau contourne les fermetures. Le calcul prend quelques minutes.
+
 ## La simulation
 
 C'est le modèle d'**intégration à fuite** de Shiu et al. (2024), réécrit en NumPy pur (pas
