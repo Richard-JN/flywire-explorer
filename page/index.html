@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cerveau de mouche FlyWire</title>
+<meta name="claude:search" content="Page interactive qui explore le connectome FlyWire, le schéma de câblage complet du cerveau d'une drosophile adulte. On fait tourner le cerveau en 3D, on regarde les connexions de neurones vedettes et on rejoue des simulations d'activité où le sucre, l'amertume ou une menace allument des neurones. Fond sombre façon microscope, points colorés par classe de neurones, illustration d'une mouche.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0d0b14);--ink:light-dark(#14111c,#ece9f2);--mute:light-dark(#5d5868,#a7a1b4);
+ --panel:light-dark(#f4f2f7,#17141f);--line:light-dark(#dedae6,#2b2637);
+ --deep:#0d0b14;--deep2:#17141f;--eye:#d7263d;--amber:#e3a33b;--mag:#e040a0;--green:#3ccf7a;--blue:#4c8dff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(34px,5.2vw,54px);font-weight:800}
+h2{font-size:clamp(28px,3.6vw,40px);font-weight:800}
+h3{font-size:19px;font-weight:700}
+p{max-width:68ch;margin:0 0 1em}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.dark{background:var(--deep);color:#ece9f2}
+.dark p,.dark .mute{color:#b9b3c6}
+.mute{color:var(--mute)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--deep);border-top:1px solid #241f30}
+nav.scroll a{flex:none;color:#d8d3e2;text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px;border:1px solid #2e2840}
+nav.scroll a:hover{background:#241f30}nav.scroll a:focus-visible{background:#241f30;outline:2px solid var(--amber);outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,3vw,40px);align-items:center}
+.view{position:relative;width:100%;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#1d1830 0%,#0d0b14 70%)}
+.view canvas{display:block;width:100%;height:100%;touch-action:none}
+.view .hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:#8f88a0;pointer-events:none}
+.view .tag{position:absolute;right:12px;top:10px;font-size:13px;color:#cfc9da;background:#0d0b14cc;padding:4px 10px;border-radius:999px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0 8px}
+.fig b{display:block;font:800 clamp(26px,3.4vw,40px)/1 Archivo,sans-serif;color:#fff}
+.fig span{font-size:14px;color:#b9b3c6}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 14px Inter,sans-serif;border:1px solid #2e2840;background:#17141f;color:#ece9f2;border-radius:999px;padding:8px 12px;min-height:40px;cursor:pointer}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip[aria-pressed=false]{opacity:.38}
+.chip:focus-visible,button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.tabs button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--eye);border-color:var(--eye);color:#fff}
+.dark .tabs button{background:#17141f;border-color:#2e2840;color:#ece9f2}
+.dark .tabs button[aria-pressed=true]{background:var(--eye);border-color:var(--eye)}
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(16px,3vw,36px);align-items:start}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.bars{display:grid;gap:5px;font-size:14px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.6em;gap:8px;align-items:center}
+.bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .t{height:14px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:3px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.dark .bar .t{background:#2b2637}
+.nt{font-size:12px;padding:1px 6px;border-radius:5px;margin-left:4px;color:#fff;vertical-align:1px}
+.fly{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(16px,3vw,40px);align-items:center}
+.fly svg{width:100%;height:auto;display:block}
+.facts{display:grid;gap:10px;margin-top:10px}
+.facts div{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;align-items:baseline;border-top:1px solid var(--line);padding-top:8px}
+.facts b{font:800 22px Archivo,sans-serif;color:var(--eye)}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0 16px}
+.big div{background:#17141f;border-radius:12px;padding:12px 14px}
+.big b{display:block;font:800 clamp(24px,3vw,34px)/1.05 Archivo,sans-serif;color:#fff}
+.big span{font-size:13px;color:#b9b3c6}
+.big .hot b{color:var(--amber)}
+.play{display:flex;align-items:center;gap:12px;margin:10px 0}
+.play button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:0;background:var(--amber);color:#1b1306;cursor:pointer}
+.play input{flex:1;accent-color:var(--amber)}
+.play output{font-variant-numeric:tabular-nums;min-width:5.5em;text-align:right;color:#cfc9da}
+canvas.raster{width:100%;height:340px;display:block;background:#120f1a;border-radius:12px}
+svg.chart{width:100%;height:260px;display:block}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:48px 14px 14px;overflow-x:auto;font-size:14px;margin:0}
+.code{position:relative;margin:10px 0 18px}
+.code button{position:absolute;top:8px;right:8px;font:600 13px Inter,sans-serif;min-height:36px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.refs li{margin-bottom:6px}
+#chargement{font-size:14px;color:#b9b3c6}
+@media(max-width:860px){.hero,.two,.fly,.cols2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.figs,.big{grid-template-columns:minmax(0,1fr)}.view{aspect-ratio:1/1}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="band dark">
+ <div class="wrap hero">
+  <div>
+   <h1>Le cerveau d'une mouche, neurone par neurone</h1>
+   <p>En 2024, le projet FlyWire a publié le câblage complet du cerveau d'une drosophile adulte : chaque neurone et chaque synapse, reconstruits à partir d'images de microscopie électronique. Chaque point ici est un neurone, à sa vraie place.</p>
+   <div class="figs">
+    <div class="fig"><b id="f-neur">139 000+</b><span>neurones</span></div>
+    <div class="fig"><b id="f-syn">54,5 M</b><span>synapses</span></div>
+    <div class="fig"><b id="f-pair">2,7 M</b><span>connexions de 5 synapses ou plus</span></div>
+   </div>
+   <p id="chargement">Chargement des données…</p>
+  </div>
+  <div>
+   <div class="view" id="v-hero"><canvas></canvas><span class="hint">Glisse pour tourner, pince ou molette pour zoomer</span></div>
+   <div class="chips" id="chips"></div>
+  </div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#mouche">La mouche</a><a href="#neurones">Neurones vedettes</a><a href="#simulation">Simulation</a><a href="#signes">Une correction</a><a href="#programme">Le programme</a><a href="#sources">Sources</a>
+</nav>
+
+<section class="band" id="mouche">
+ <div class="wrap fly">
+  <svg viewBox="0 0 760 520" role="img" aria-label="Drosophile vue de dessus, avec le cerveau visible dans la tête">
+   <defs>
+    <linearGradient id="gw" x1="0" x2="1"><stop offset="0" stop-color="#cfd8e6" stop-opacity=".55"/><stop offset="1" stop-color="#eef2f8" stop-opacity=".25"/></linearGradient>
+    <linearGradient id="gb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e8b867"/><stop offset="1" stop-color="#b9822f"/></linearGradient>
+    <radialGradient id="ge" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ff6b6b"/><stop offset="1" stop-color="#a3111f"/></radialGradient>
+   </defs>
+   <ellipse cx="320" cy="470" rx="150" ry="16" fill="#000" opacity=".08"/>
+   <g stroke="#6b4a1d" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M285 215 L215 175 L180 120"/><path d="M355 215 L425 175 L460 120"/>
+    <path d="M282 245 L200 250 L150 230"/><path d="M358 245 L440 250 L490 230"/>
+    <path d="M288 272 L220 330 L195 395"/><path d="M352 272 L420 330 L445 395"/>
+   </g>
+   <path d="M300 230 C210 210 120 240 95 330 C80 390 130 410 200 380 C260 350 295 300 305 260Z" fill="url(#gw)" stroke="#9fb0c8" stroke-width="2"/>
+   <path d="M340 230 C430 210 520 240 545 330 C560 390 510 410 440 380 C380 350 345 300 335 260Z" fill="url(#gw)" stroke="#9fb0c8" stroke-width="2"/>
+   <g stroke="#9fb0c8" stroke-width="1.2" fill="none" opacity=".7"><path d="M290 245 C220 260 160 300 120 350"/><path d="M350 245 C420 260 480 300 520 350"/></g>
+   <ellipse cx="320" cy="345" rx="48" ry="88" fill="url(#gb)"/>
+   <g fill="#3a2610" opacity=".85"><path d="M276 320 Q320 330 364 320 L362 334 Q320 344 278 334Z"/><path d="M274 350 Q320 360 366 350 L363 364 Q320 374 277 364Z"/><path d="M279 380 Q320 390 361 380 L356 394 Q320 404 284 394Z"/><path d="M288 408 Q320 416 352 408 L344 420 Q320 428 296 420Z"/></g>
+   <ellipse cx="320" cy="245" rx="44" ry="42" fill="url(#gb)"/>
+   <path d="M290 230 Q320 222 350 230" stroke="#8a5a1e" stroke-width="2" fill="none"/>
+   <ellipse cx="320" cy="168" rx="46" ry="34" fill="#c99341"/>
+   <ellipse cx="282" cy="160" rx="24" ry="28" fill="url(#ge)"/>
+   <ellipse cx="358" cy="160" rx="24" ry="28" fill="url(#ge)"/>
+   <g fill="none" stroke="#e040a0" stroke-width="2.5"><path d="M296 165 C305 150 335 150 344 165 C340 180 300 180 296 165Z" fill="#e040a0" fill-opacity=".35"/></g>
+   <g stroke="#6b4a1d" stroke-width="3" stroke-linecap="round" fill="none"><path d="M310 138 L302 118 L292 108"/><path d="M330 138 L338 118 L348 108"/></g>
+   <line x1="320" y1="165" x2="470" y2="90" stroke="var(--mute)" stroke-width="1.5"/>
+   <text x="476" y="84" font-family="Inter,sans-serif" font-size="17" fill="var(--ink)">le cerveau : environ 0,8 mm</text>
+   <text x="476" y="104" font-family="Inter,sans-serif" font-size="15" fill="var(--mute)">à peu près une graine de pavot</text>
+   <line x1="250" y1="170" x2="150" y2="60" stroke="var(--mute)" stroke-width="1.5"/>
+   <text x="40" y="52" font-family="Inter,sans-serif" font-size="17" fill="var(--ink)">yeux composés</text>
+   <line x1="320" y1="440" x2="320" y2="500" stroke="var(--mute)" stroke-width="1.5"/>
+   <text x="332" y="505" font-family="Inter,sans-serif" font-size="15" fill="var(--mute)">corps : environ 2,5 mm</text>
+  </svg>
+  <div>
+   <h2>Une mouche, un cerveau entier cartographié</h2>
+   <p>La drosophile vole, marche, choisit sa nourriture, se souvient des odeurs et fuit les menaces avec un cerveau de la taille d'une graine de pavot. C'est le premier cerveau d'insecte adulte dont on connaît tout le câblage.</p>
+   <div class="facts">
+    <div><b>7 000</b><span>tranches d'environ 40 nm photographiées au microscope électronique</span></div>
+    <div><b>8 400</b><span>types de cellules nommés, des récepteurs du goût aux neurones moteurs</span></div>
+    <div><b>33</b><span>années-personnes de correction, en partie par des bénévoles et des joueurs</span></div>
+   </div>
+   <p class="mute" style="margin-top:12px;font-size:14px">Chiffres d'environ, tirés des articles de 2024 de Dorkenwald et Schlegel (voir les sources).</p>
+  </div>
+ </div>
+</section>
+
+<section class="band dark" id="neurones">
+ <div class="wrap">
+  <h2>Qui parle à qui</h2>
+  <p>Choisis un neurone vedette. En bleu, les neurones qui lui envoient des signaux ; en orange, ceux à qui il en envoie. La longueur des barres compte les synapses, et la pastille donne le neurotransmetteur du partenaire.</p>
+  <div class="tabs" id="t-ved" role="group" aria-label="Neurones vedettes"></div>
+  <div class="two">
+   <div class="view" id="v-ved"><canvas></canvas><span class="tag" id="ved-tag"></span><span class="hint">bleu : entrées · orange : sorties</span></div>
+   <div>
+    <h3 id="ved-nom"></h3>
+    <p id="ved-expl"></p>
+    <p class="mute" id="ved-meta" style="font-size:14px"></p>
+    <div class="cols2">
+     <div><h3>Entrées</h3><div class="bars" id="ved-ent"></div></div>
+     <div><h3>Sorties</h3><div class="bars" id="ved-sor"></div></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band dark" id="simulation" style="background:#100d18">
+ <div class="wrap">
+  <h2>Faire « goûter » le cerveau</h2>
+  <p>Chaque neurone devient un petit circuit qui accumule des charges et tire une impulsion au-delà d'un seuil, comme dans le modèle de Shiu et al. (2024). On stimule quelques neurones sensoriels et on regarde l'activité se propager dans le cerveau entier pendant une seconde.</p>
+  <div class="tabs" id="t-sim" role="group" aria-label="Scénarios de simulation"></div>
+  <p id="sim-texte"></p>
+  <div class="big">
+   <div class="hot"><b id="sim-mn9">–</b><span>MN9 droit, le neurone moteur de la trompe (impulsions par seconde)</span></div>
+   <div><b id="sim-dn">–</b><span>DNp01 droit, la fibre géante de la fuite (impulsions par seconde)</span></div>
+   <div><b id="sim-n">–</b><span>neurones qui ont tiré au moins une fois</span></div>
+  </div>
+  <div class="two">
+   <div>
+    <div class="view" id="v-sim"><canvas></canvas><span class="tag" id="sim-tag"></span></div>
+    <div class="play"><button id="sim-play">Rejouer</button><input type="range" id="sim-t" min="0" max="1000" step="1" value="1000" aria-label="Temps après le début de la stimulation"><output id="sim-tv">1000 ms</output></div>
+    <p class="mute" style="font-size:14px">Un point s'allume au moment de sa première impulsion. Plus il est gros, plus il tire souvent. En blanc, les neurones stimulés.</p>
+   </div>
+   <div>
+    <h3>Les plus actifs (hors stimulés)</h3>
+    <div class="bars" id="sim-top"></div>
+   </div>
+  </div>
+  <h3 style="margin-top:28px">Les impulsions, une par trait</h3>
+  <p class="mute" style="font-size:14px">Premier essai de la simulation : chaque ligne est un neurone, chaque trait une impulsion.</p>
+  <canvas class="raster" id="raster" role="img" aria-label="Diagramme des impulsions des neurones les plus actifs pendant une seconde"></canvas>
+ </div>
+</section>
+
+<section class="band" id="signes">
+ <div class="wrap two">
+  <div>
+   <h2>Sans correction, le cerveau s'emballe</h2>
+   <p>Le modèle a besoin de savoir si chaque neurone excite ou freine ses voisins. Dans le fichier de connexions de la version 783, ce signe contredit les annotations FlyWire pour environ 4 % des neurones. Une quarantaine d'interneurones du lobe antennaire, prédits GABA ou glutamate (donc inhibiteurs), y sont marqués excitateurs : ils s'excitent en boucle et, vers 80 ms, des milliers de neurones tirent au maximum.</p>
+   <p>Le programme recalcule donc les signes à partir des annotations : le neurotransmetteur établi par des expériences quand il est connu, la prédiction sinon. L'activité reste alors locale et le sucre active bien MN9, comme dans l'article de Shiu, qui utilisait la version 630. Limite : le glutamate n'est pas toujours inhibiteur, et quelques récepteurs du sucre prédits glutamate deviennent inhibiteurs.</p>
+  </div>
+  <div>
+   <svg class="chart" id="ch-signes" role="img" aria-label="Nombre de neurones actifs au fil du temps, avec et sans correction des signes"></svg>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="programme" style="background:var(--panel)">
+ <div class="wrap">
+  <h2>Le programme, sur ton ordinateur</h2>
+  <p>Tout ce qui est sur cette page vient d'un petit programme Python. Il télécharge les données publiques (environ 130 Mo) et répond en quelques secondes.</p>
+  <div class="cols2">
+   <div>
+    <h3>Installer</h3>
+    <div class="code"><pre><code>pip install -r requirements.txt
+python flywire_explorer.py telecharger</code></pre><button type="button" data-copy>Copier</button></div>
+    <h3>Explorer</h3>
+    <div class="code"><pre><code>python flywire_explorer.py neurone DNp01
+python flywire_explorer.py chemin LPLC2 DNp01
+python flywire_explorer.py graphe DNp01 --cote right</code></pre><button type="button" data-copy>Copier</button></div>
+   </div>
+   <div>
+    <h3>Simuler</h3>
+    <div class="code"><pre><code>python flywire_explorer.py simuler sugar sugar/low_salt --cote right
+python flywire_explorer.py simuler sugar sugar/low_salt --cote right --stimuler2 bitter --frequence2 150</code></pre><button type="button" data-copy>Copier</button></div>
+    <p class="mute" style="font-size:14px">Le mode d'emploi complet est dans le fichier LISEZMOI.md du dépôt.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<footer class="band dark" id="sources">
+ <div class="wrap">
+  <h2>Sources</h2>
+  <ul class="refs">
+   <li>Dorkenwald, S. et al. (2024). Neuronal wiring diagram of an adult brain. <i>Nature</i> 634, 124–138.</li>
+   <li>Schlegel, P. et al. (2024). Whole-brain annotation and multi-connectome cell typing of Drosophila. <i>Nature</i> 634, 139–152.</li>
+   <li>Shiu, P. K. et al. (2024). A Drosophila computational brain model reveals sensorimotor processing. <i>Nature</i> 634, 210–219.</li>
+  </ul>
+  <p>Données : connectome FlyWire version 783, annotations <a href="https://github.com/flyconnectome/flywire_annotations">flyconnectome/flywire_annotations</a> et connexions de <a href="https://github.com/philshiu/Drosophila_brain_model">philshiu/Drosophila_brain_model</a>. Les positions sont un point par neurone ; la page montre un échantillon de 45 000 neurones pour rester légère. Pour voir chaque neurone en entier, <a href="https://codex.flywire.ai">FlyWire Codex</a>.</p>
+  <p class="mute">La simulation est un modèle très simplifié : il donne des pistes, pas des certitudes.</p>
+ </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const COUL = ['#4c8dff','#e040a0','#3ccf7a','#7fd6ff','#ffb347','#ff5d5d','#a3e635','#c084fc','#ffe14d','#f472b6','#8a8499'];
+const NTC = {ACh:'#1f9d55',Glu:'#d64545',GABA:'#b02a7a',DA:'#2b6cb0','5-HT':'#c08a1e',OA:'#805ad5','?':'#777'};
+const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fr = n => n.toLocaleString('fr-CA');
+
+async function charger(nom){
+  const r = await fetch('data/' + nom);
+  if(!r.ok) throw new Error(nom + ' : ' + r.status);
+  const lecteur = r.body.getReader(); const morceaux = []; let recu = 0;
+  for(;;){ const {done, value} = await lecteur.read(); if(done) break; morceaux.push(value); recu += value.length;
+    $('chargement').textContent = 'Chargement des données… ' + (recu/1048576).toFixed(1) + ' Mo'; }
+  const tout = new Uint8Array(recu); let o = 0; for(const m of morceaux){ tout.set(m, o); o += m.length; }
+  return JSON.parse(new TextDecoder().decode(tout));
+}
+
+// Visionneuse 3D : un nuage de points + couches supplémentaires
+function visionneuse(boite){
+  const canvas = boite.querySelector('canvas');
+  const rendu = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  rendu.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(40, 4/3, 1, 6000);
+  cam.position.set(0, 120, 1450);
+  const ctl = new THREE.OrbitControls(cam, canvas);
+  ctl.enableDamping = true; ctl.autoRotate = !reduit; ctl.autoRotateSpeed = 0.6; ctl.enablePan = false;
+  ctl.minDistance = 300; ctl.maxDistance = 3000;
+  canvas.addEventListener('pointerdown', () => { ctl.autoRotate = false; });
+  const v = {scene, cam, ctl, rendu, couches:{}, visible:false, avant:null};
+  const taille = () => { const w = boite.clientWidth, h = boite.clientHeight; if(!w || !h) return; rendu.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix(); };
+  const roV = new ResizeObserver(taille); roV.observe(boite);
+  const ioV = new IntersectionObserver(e => { v.visible = e[0].isIntersecting; }); ioV.observe(boite);
+  const boucle = () => { requestAnimationFrame(boucle); if(!v.visible) return; if(v.avant) v.avant(); ctl.update(); rendu.render(scene, cam); };
+  boucle();
+  return v;
+}
+function texturePoint(){
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const d = g.createRadialGradient(32,32,0,32,32,32); d.addColorStop(0,'rgba(255,255,255,1)'); d.addColorStop(.35,'rgba(255,255,255,.85)'); d.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = d; g.fillRect(0,0,64,64); return new THREE.CanvasTexture(c);
+}
+let TEX;
+function nuage(pos, couleurs, taille, opacite, tailles){
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(couleurs, 3));
+  const mat = new THREE.PointsMaterial({size:taille, vertexColors:true, map:TEX, transparent:true, opacity:opacite, depthWrite:false, blending:THREE.AdditiveBlending, sizeAttenuation:true});
+  return new THREE.Points(geo, mat);
+}
+function rgb(hex){ const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }
+function placer(v, nom, obj){ if(v.couches[nom]){ v.scene.remove(v.couches[nom]); v.couches[nom].geometry.dispose(); v.couches[nom].material.dispose(); } v.couches[nom] = obj; if(obj) v.scene.add(obj); }
+
+function barres(el, liste, max, couleur){
+  el.innerHTML = liste.map(x => `<div class="bar"><span class="l" title="${esc(x.t)}">${esc(x.t)}<span class="nt" style="background:${NTC[x.nt]||'#777'}">${esc(x.nt||'?')}</span></span><span class="t"><i style="width:${(100*x.v/max).toFixed(1)}%;background:${couleur}"></i></span><span class="v">${esc(fr(x.v))}</span></div>`).join('');
+}
+
+function principal(cerveau, vedettes, sims){
+  TEX = texturePoint();
+  const st = cerveau.stats;
+  $('f-syn').textContent = (st.synapses/1e6).toFixed(1).replace('.', ',') + ' M';
+  $('f-pair').textContent = (st.paires5/1e6).toFixed(1).replace('.', ',') + ' M';
+  $('chargement').textContent = 'Échantillon de ' + fr(cerveau.cls.length) + ' neurones affiché, colorés par grande classe.';
+
+  // ---- Héros : cerveau coloré par classe
+  const vh = visionneuse($('v-hero'));
+  const P = cerveau.pts, C = cerveau.cls, nb = C.length;
+  const visibles = cerveau.classes.map(() => true);
+  const dessinerHero = () => {
+    const pos = [], col = [];
+    for(let i = 0; i < nb; i++){ if(!visibles[C[i]]) continue; pos.push(P[3*i], P[3*i+1], P[3*i+2]); col.push(...rgb(COUL[C[i]])); }
+    placer(vh, 'cerveau', nuage(pos, col, 9, 0.75));
+  };
+  dessinerHero();
+  const compte = st.classes.reduce((m, c, i) => (m[i] = c.n, m), {});
+  $('chips').innerHTML = cerveau.classes.slice(0, 10).map((n, i) => `<button class="chip" type="button" aria-pressed="true" data-i="${i}"><i style="background:${COUL[i]}"></i>${esc(n)} · ${esc(fr(compte[i]))}</button>`).join('');
+  $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if(!b) return; const i = +b.dataset.i; visibles[i] = !visibles[i]; b.setAttribute('aria-pressed', visibles[i]); dessinerHero(); });
+
+  // fond gris commun aux autres vues
+  const fondPos = [], fondCol = [];
+  for(let i = 0; i < nb; i += 2){ fondPos.push(P[3*i], P[3*i+1], P[3*i+2]); fondCol.push(.32, .30, .40); }
+
+  // ---- Neurones vedettes
+  const vv = visionneuse($('v-ved'));
+  placer(vv, 'fond', nuage(fondPos, fondCol, 7, 0.35));
+  const montrer = k => {
+    const n = vedettes[k];
+    [...$('t-ved').children].forEach((b, i) => b.setAttribute('aria-pressed', i === k));
+    $('ved-nom').textContent = n.nom;
+    $('ved-expl').textContent = n.explication;
+    $('ved-meta').textContent = `Type ${n.type} · ${n.classe} · ${n.n > 1 ? n.n + ' neurones (côté droit)' : 'identifiant ' + n.id} · neurotransmetteur prédit : ${n.nt}`;
+    $('ved-tag').textContent = n.nom;
+    const mx = Math.max(1, ...n.entrees.map(x => x.s), ...n.sorties.map(x => x.s));
+    barres($('ved-ent'), n.entrees.map(x => ({t:x.t, v:x.s, nt:x.nt})), mx, '#4c8dff');
+    barres($('ved-sor'), n.sorties.map(x => ({t:x.t, v:x.s, nt:x.nt})), mx, '#ffb347');
+    const c0 = n.pos.reduce((a, p) => [a[0]+p[0]/n.pos.length, a[1]+p[1]/n.pos.length, a[2]+p[2]/n.pos.length], [0,0,0]);
+    const lignes = [], lcol = [];
+    const ajout = (liste, hex) => { const c = rgb(hex); for(const p of liste){ lignes.push(...c0, p[0], p[1], p[2]); lcol.push(...c, ...c); } };
+    ajout(n.pe, '#4c8dff'); ajout(n.ps, '#ffb347');
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(lignes, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(lcol, 3));
+    placer(vv, 'lignes', new THREE.LineSegments(g, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, opacity:.22, blending:THREE.AdditiveBlending, depthWrite:false})));
+    const pp = [], pc = [];
+    for(const p of n.pe){ pp.push(p[0], p[1], p[2]); pc.push(...rgb('#4c8dff')); }
+    for(const p of n.ps){ pp.push(p[0], p[1], p[2]); pc.push(...rgb('#ffb347')); }
+    placer(vv, 'part', nuage(pp, pc, 18, 0.9));
+    const sp = [], sc = [];
+    for(const p of n.pos){ sp.push(...p); sc.push(1, 1, 1); }
+    placer(vv, 'soi', nuage(sp, sc, 46, 1));
+  };
+  $('t-ved').innerHTML = vedettes.map((n, i) => `<button type="button" aria-pressed="false" data-i="${i}">${esc(n.nom)}</button>`).join('');
+  $('t-ved').addEventListener('click', e => { const b = e.target.closest('button'); if(b) montrer(+b.dataset.i); });
+  montrer(0);
+
+  // ---- Simulation
+  const vs = visionneuse($('v-sim'));
+  placer(vs, 'fond', nuage(fondPos, fondCol, 7, 0.3));
+  let S = null, t = 1000, joue = false, t0 = 0;
+  const maxT = 1000;
+  const dessinerSim = () => {
+    const pos = [], col = [];
+    const chaud = new THREE.Color('#ffb347'), brule = new THREE.Color('#ff3d5a');
+    for(const a of S.actifs){
+      if(a[4] > t) continue;
+      pos.push(a[0], a[1], a[2]);
+      if(a[5]) col.push(1, 1, 1);
+      else { const f = Math.min(1, a[3]/60); const c = chaud.clone().lerp(brule, f); const lum = 0.45 + 0.55*f; col.push(c.r*lum, c.g*lum, c.b*lum); }
+    }
+    placer(vs, 'actifs', nuage(pos, col, 30, 0.95));
+    $('sim-t').value = t; $('sim-tv').textContent = t.toFixed(0) + ' ms';
+    $('sim-tag').textContent = fr(pos.length/3) + ' neurones allumés';
+  };
+  vs.avant = () => { if(!joue) return; t = Math.min(maxT, (performance.now() - t0)/8); dessinerSim(); if(t >= maxT) joue = false; };
+  const jouer = () => { if(reduit){ t = maxT; dessinerSim(); return; } t0 = performance.now(); t = 0; joue = true; };
+  $('sim-play').addEventListener('click', jouer);
+  $('sim-t').addEventListener('input', e => { joue = false; t = +e.target.value; dessinerSim(); });
+  const raster = () => {
+    const cv = $('raster'), w = cv.clientWidth, h = cv.clientHeight, r = Math.min(devicePixelRatio, 2);
+    cv.width = w*r; cv.height = h*r; const g = cv.getContext('2d'); g.scale(r, r);
+    g.clearRect(0, 0, w, h);
+    const noms = S.raster_noms, n = noms.length; if(!n) return;
+    const gauche = Math.min(170, w*0.36), haut = 6, bas = 24, lh = (h - haut - bas)/n;
+    g.font = Math.max(10, Math.min(12, lh)) + 'px Inter, sans-serif'; g.textBaseline = 'middle';
+    noms.forEach((nm, i) => { g.fillStyle = nm.includes('stimulé') ? '#ffffff' : '#b9b3c6'; if(lh >= 9 || i % 2 === 0) g.fillText(nm.length > 24 ? nm.slice(0, 23) + '…' : nm, 6, haut + (i + .5)*lh); });
+    const x = ms => gauche + (w - gauche - 10)*ms/1000;
+    for(const [k, ms] of S.raster){ const stim = noms[k].includes('stimulé'); g.fillStyle = stim ? '#ffffff' : '#ffb347'; g.fillRect(x(ms), haut + k*lh + lh*0.15, 1.4, Math.max(1, lh*0.7)); }
+    g.fillStyle = '#8f88a0'; g.font = '12px Inter, sans-serif';
+    for(let ms = 0; ms <= 1000; ms += 250){ g.fillText(ms + ' ms', Math.min(x(ms), w - 44), h - 10); }
+  };
+  const roR = new ResizeObserver(() => { if(S) raster(); }); roR.observe($('raster'));
+  const choisir = k => {
+    S = sims.scenarios[k];
+    [...$('t-sim').children].forEach((b, i) => b.setAttribute('aria-pressed', i === k));
+    $('sim-texte').textContent = S.texte;
+    $('sim-mn9').textContent = String(S.mn9).replace('.', ',');
+    $('sim-dn').textContent = String(S.dnp01).replace('.', ',');
+    $('sim-n').textContent = fr(S.n_actifs);
+    const mx = Math.max(1, ...S.top.map(x => x.hz));
+    $('sim-top').innerHTML = S.top.slice(0, 15).map(x => `<div class="bar"><span class="l" title="${esc(x.t)} · ${esc(x.c)}">${esc(x.t.split(' #')[0])}</span><span class="t"><i style="width:${(100*x.hz/mx).toFixed(1)}%;background:#ffb347"></i></span><span class="v">${esc(String(x.hz).replace('.', ','))} Hz</span></div>`).join('');
+    raster(); jouer();
+  };
+  $('t-sim').innerHTML = sims.scenarios.map((s, i) => `<button type="button" aria-pressed="false">${esc(s.titre)}</button>`).join('');
+  $('t-sim').addEventListener('click', e => { const b = e.target.closest('button'); if(b) choisir([...$('t-sim').children].indexOf(b)); });
+  choisir(0);
+
+  // ---- Courbe : avec et sans correction des signes
+  const svg = $('ch-signes');
+  const courbe = () => {
+    const w = svg.clientWidth, h = svg.clientHeight, m = {l:52, r:14, t:14, b:34};
+    const A = sims.signes.shiu, B = sims.signes.corriges, pas = sims.pas_ms;
+    const ymax = Math.max(...A, ...B, 10);
+    const X = i => m.l + (w - m.l - m.r)*i/(A.length - 1), Y = v => h - m.b - (h - m.t - m.b)*v/ymax;
+    const ligne = L => L.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+    const ticks = [0, ymax/2, ymax].map(v => `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(fr(Math.round(v)))}</text><line x1="${m.l}" x2="${w - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/>`).join('');
+    const tx = [0, 50, 100, 150, 200].map(ms => `<text x="${X(ms/pas)}" y="${h - 12}" text-anchor="middle" font-size="12" fill="var(--mute)">${ms} ms</text>`).join('');
+    const iA = A.length - 1, iB = Math.max(0, B.length - 1);
+    svg.innerHTML = ticks + tx + `<path d="${ligne(A)}" fill="none" stroke="#d7263d" stroke-width="3"/><path d="${ligne(B)}" fill="none" stroke="#1f9d55" stroke-width="3"/>`
+      + `<text x="${X(iA) - 6}" y="${Y(A[iA]) + 18}" text-anchor="end" font-size="14" font-weight="600" fill="#d7263d">signes d'origine</text>`
+      + `<text x="${X(iB) - 6}" y="${Y(B[iB]) - 10}" text-anchor="end" font-size="14" font-weight="600" fill="#1f9d55">signes corrigés</text>`
+      + `<text x="${m.l}" y="${m.t - 2}" font-size="12" fill="var(--mute)">neurones actifs par tranche de 5 ms</text>`;
+  };
+  const roC = new ResizeObserver(courbe); roC.observe(svg);
+}
+
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent); b.textContent = 'Copié'; }
+  catch(e){ b.textContent = 'Sélectionne le texte'; }
+  setTimeout(() => { b.textContent = 'Copier'; }, 1800);
+}));
+
+(async () => {
+  try {
+    if(typeof THREE === 'undefined') throw new Error('la bibliothèque 3D ne s\'est pas chargée');
+    const cerveau = await charger('cerveau.json');
+    const [vedettes, sims] = await Promise.all([charger('vedettes.json'), charger('simulations.json')]);
+    principal(cerveau, vedettes, sims);
+  } catch(e){ $('chargement').textContent = 'Impossible de charger les données : ' + e.message; }
+})();
+}
+</script>
+</body>
+</html>
