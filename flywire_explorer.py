@@ -17,7 +17,7 @@ Commandes (voir LISEZMOI.md) :
   chemin        plus court chemin entre deux neurones ou deux types
   graphe        image du voisinage d'un neurone (PNG)
   simuler       simulation d'activité (intégration à fuite, inspirée de Shiu et al.)
-  exporter-page prépare les données de la page web (dossier page/)
+  exporter-page prépare les données de la page web (dossier docs/)
 """
 from __future__ import annotations
 
@@ -703,7 +703,7 @@ def main(argv=None) -> None:
     p.set_defaults(f=cmd_simuler)
 
     p = sp.add_parser("exporter-page", help="prépare les données de la page web")
-    p.add_argument("--sortie", default=str(Path(__file__).resolve().parent / "page"))
+    p.add_argument("--sortie", default=str(Path(__file__).resolve().parent / "docs"))
     p.add_argument("--essais", type=int, default=5)
     p.set_defaults(f=cmd_exporter_page)
 

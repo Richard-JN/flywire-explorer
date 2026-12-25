@@ -348,7 +348,7 @@ function principal(cerveau, vedettes, sims){
     [...$('t-ved').children].forEach((b, i) => b.setAttribute('aria-pressed', i === k));
     $('ved-nom').textContent = n.nom;
     $('ved-expl').textContent = n.explication;
-    $('ved-meta').textContent = `Type ${n.type} · ${n.classe} · ${n.n > 1 ? n.n + ' neurones (côté droit)' : 'identifiant ' + n.id} · neurotransmetteur prédit : ${n.nt}`;
+    $('ved-meta').textContent = `Type ${n.type} · ${n.classe} · ${n.n > 1 ? n.n + ' neurones (côté droit)' : 'identifiant ' + n.id} · transmetteur ${n.n > 1 ? 'du premier neurone' : 'retenu'} : ${n.nt}`;
     $('ved-tag').textContent = n.nom;
     const mx = Math.max(1, ...n.entrees.map(x => x.s), ...n.sorties.map(x => x.s));
     barres($('ved-ent'), n.entrees.map(x => ({t:x.t, v:x.s, nt:x.nt})), mx, '#4c8dff');

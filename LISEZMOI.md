@@ -5,7 +5,7 @@ synapses — depuis ton ordinateur : chercher un neurone, voir qui lui parle et 
 trouver le chemin entre deux neurones, et **simuler l'activité du cerveau entier**.
 
 Les données viennent du connectome FlyWire (version publique 783). Le programme télécharge les
-fichiers publics la première fois (environ 130 Mo) ; seul le dossier `page/data/` contient un
+fichiers publics la première fois (environ 130 Mo) ; seul le dossier `docs/data/` contient un
 petit extrait déjà calculé (environ 750 Ko) pour la page web.
 
 ## Installation (une fois)
@@ -87,19 +87,19 @@ neurones identiques. Il donne des pistes, pas des certitudes.
 
 ## La page web
 
-`page/` contient une page qui rassemble tout : le cerveau en 3D, la mouche, des neurones
+`docs/` contient une page qui rassemble tout : le cerveau en 3D, la mouche, des neurones
 vedettes et leurs connexions, et les simulations animées. Pour la régénérer avec tes propres
 réglages :
 
 ```bash
 python flywire_explorer.py exporter-page
-cd page && python -m http.server 8000     # puis ouvre http://localhost:8000
+cd docs && python -m http.server 8000     # puis ouvre http://localhost:8000
 ```
 
 ## Sources et crédits
 
 Les données appartiennent à leurs auteurs : le code de ce dépôt est sous licence MIT, mais pas
-les données. Les fichiers de `page/data/` sont des extraits dérivés des données FlyWire
+les données. Les fichiers de `docs/data/` sont des extraits dérivés des données FlyWire
 (positions, types, nombres de synapses). Si tu utilises ces données, cite :
 
 - Dorkenwald, S. et al. (2024). *Neuronal wiring diagram of an adult brain.* Nature 634, 124–138.
